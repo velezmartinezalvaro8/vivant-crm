@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vivant CRM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#F4F4F7;color:#1A1A2E;min-height:100vh}
+.crm-header{background:#1A1A2E;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.crm-title{color:#fff;font-size:16px;font-weight:700}
+.crm-subtitle{color:#888;font-size:11px;margin-top:2px}
+.sync-status{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600;white-space:nowrap}
+.sync-ok{background:#1B4332;color:#6EE7B7}
+.sync-err{background:#7F1D1D;color:#FCA5A5}
+.sync-ing{background:#1E3A5F;color:#93C5FD}
+.sync-local{background:#3B2F00;color:#FCD34D}
+.tabs{display:flex;background:#111122;padding:0 24px;overflow-x:auto}
+.tab{padding:11px 20px;font-size:13px;font-weight:600;color:#888;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;user-select:none}
+.tab.active{color:#E94560;border-bottom-color:#E94560}
+.tab:hover:not(.active){color:#ccc}
+.view{display:none;padding:24px;max-width:1100px;margin:0 auto}
+.view.active{display:block}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:700px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:14px 16px}
+.kpi-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:28px;font-weight:700;color:#1A1A2E}
+.kpi.accent .kpi-val{color:#E94560}
+.kpi.green .kpi-val{color:#27AE60}
+.kpi.warn .kpi-val{color:#E67E22}
+.section-title{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.6px;margin:18px 0 10px}
+.country-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #F0F0F0;font-size:13px}
+.country-row:last-child{border-bottom:none}
+.country-name{width:120px;color:#444}
+.country-bar-wrap{flex:1;background:#F0F0F0;border-radius:4px;height:8px}
+.country-bar{height:8px;background:#E94560;border-radius:4px;min-width:4px}
+.country-count{width:30px;text-align:right;font-weight:700}
+.conv-card{background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:#555}
+input,select,textarea{font-size:13px;padding:8px 11px;border:1px solid #D0D0D0;border-radius:8px;background:#fff;color:#1A1A2E;width:100%;font-family:Arial,sans-serif}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#E94560;box-shadow:0 0 0 2px rgba(233,69,96,.12)}
+textarea{resize:vertical;min-height:70px}
+.btn-save{background:#E94560;color:#fff;border:none;padding:10px 28px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+.btn-save:hover{background:#c73350}
+.btn-sm{background:#fff;border:1px solid #D0D0D0;color:#555;padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer;font-family:Arial,sans-serif}
+.btn-sm:hover{background:#F5F5F5}
+.btn-del{color:#C0392B;border-color:#F5C6C6}
+.btn-del:hover{background:#FFF5F5}
+.msg-ok{background:#E8F5E9;color:#2E7D32;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;font-weight:600}
+.msg-err{background:#FFEBEE;color:#C62828;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none;font-weight:600}
+.inst-box{background:#FFF8F0;border-radius:8px;padding:12px 16px;margin-bottom:18px;border-left:3px solid #E94560}
+.inst-box p{font-size:13px;color:#555;line-height:1.6}
+.search-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.search-bar input{flex:1;min-width:160px}
+.filter-sel{font-size:12px;padding:8px 11px;border:1px solid #D0D0D0;border-radius:8px;background:#fff;color:#1A1A2E}
+.filter-chk{font-size:12px;padding:7px 11px;border:1px solid #D0D0D0;border-radius:8px;background:#fff;color:#1A1A2E;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.filter-chk input{width:auto}
+.export-btn{background:#fff;border:1px solid #D0D0D0;color:#555;padding:8px 16px;border-radius:8px;font-size:12px;cursor:pointer;font-family:Arial,sans-serif;white-space:nowrap;font-weight:600}
+.export-btn:hover{background:#F5F5F5}
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid #E0E0E0;background:#fff}
+table.clients{width:100%;border-collapse:collapse;font-size:12px;min-width:1080px}
+table.clients th{background:#F8F8F8;padding:9px 11px;text-align:left;font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid #E0E0E0;white-space:nowrap}
+table.clients td{padding:9px 11px;border-bottom:1px solid #F0F0F0;vertical-align:middle}
+table.clients tr:last-child td{border-bottom:none}
+table.clients tr:hover td{background:#FAFAFA}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.b-contactado{background:#E8F5E9;color:#2E7D32}
+.b-negociacion{background:#FFF3E0;color:#E65100}
+.b-ganada{background:#E3F2FD;color:#1565C0}
+.b-perdida{background:#FFEBEE;color:#C62828}
+.b-sincontactar{background:#F5F5F5;color:#888}
+.b-enviado{background:#F3E5F5;color:#6A1B9A}
+.b-lead{background:#FFF8E1;color:#F9A825}
+.b-cliente{background:#E8F5E9;color:#2E7D32}
+.ellipsis{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#888}
+.empty{text-align:center;padding:50px;color:#888;font-size:13px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:90%;max-width:620px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:16px}
+.config-box{background:#fff;border:1px solid #E0E0E0;border-radius:12px;padding:24px;max-width:580px}
+.config-box h2{font-size:15px;font-weight:700;margin-bottom:8px}
+.config-box p{font-size:13px;color:#555;line-height:1.6;margin-bottom:16px}
+.steps{list-style:none;margin-bottom:20px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;margin-bottom:12px;font-size:13px;color:#444;align-items:flex-start;line-height:1.5}
+.steps li::before{content:counter(s);background:#E94560;color:#fff;border-radius:50%;width:22px;height:22px;min-width:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-top:1px}
+.steps a{color:#E94560;text-decoration:none}
+.steps a:hover{text-decoration:underline}
+.cfg-label{font-size:12px;font-weight:700;color:#555;display:block;margin-bottom:4px}
+.cfg-input{width:100%;padding:9px 12px;border:1px solid #D0D0D0;border-radius:8px;font-size:13px;margin-bottom:14px;font-family:Arial,sans-serif;background:#fff;color:#1A1A2E}
+.cfg-input:focus{outline:none;border-color:#E94560}
+.cfg-note{font-size:12px;color:#888;margin-top:16px;padding-top:16px;border-top:1px solid #F0F0F0;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="crm-header">
+  <div>
+    <div class="crm-title">VIVANT &middot; CRM Comercial Internacional</div>
+    <div class="crm-subtitle">Calzado barefoot &middot; Expansi&oacute;n Europa</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="sync-status sync-local" id="sync-badge">&#9679; Sin conectar</span>
+    <button class="btn-sm" onclick="showView('config')" style="font-size:11px">&#9881; Configuraci&oacute;n</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showView('panel')">&#9632; Panel</div>
+  <div class="tab" onclick="showView('nuevo')">+ Nuevo cliente</div>
+  <div class="tab" onclick="showView('clientes')">Clientes</div>
+  <div class="tab" onclick="showView('config')">&#9881; Configuraci&oacute;n</div>
+</div>
+
+<!-- PANEL -->
+<div id="view-panel" class="view active">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total contactos</div><div class="kpi-val" id="k-total">0</div></div>
+    <div class="kpi warn"><div class="kpi-label">Leads</div><div class="kpi-val" id="k-leads">0</div></div>
+    <div class="kpi green"><div class="kpi-label">Clientes</div><div class="kpi-val" id="k-clientes">0</div></div>
+    <div class="kpi green"><div class="kpi-label">Ventas cerradas</div><div class="kpi-val" id="k-ganadas">0</div></div>
+    <div class="kpi accent"><div class="kpi-label">En negociaci&oacute;n</div><div class="kpi-val" id="k-nego">0</div></div>
+    <div class="kpi"><div class="kpi-label">Perdidas</div><div class="kpi-val" id="k-perd">0</div></div>
+    <div class="kpi accent"><div class="kpi-label">Leads esta semana</div><div class="kpi-val" id="k-semana">0</div></div>
+  </div>
+  <div class="conv-card">
+    <div class="kpi-label">Tasa de conversi&oacute;n</div>
+    <div style="font-size:22px;font-weight:700;margin-top:4px" id="k-conv">0%</div>
+  </div>
+  <div class="section-title">Contactos por pa&iacute;s</div>
+  <div id="country-list" style="background:#fff;border:1px solid #E0E0E0;border-radius:10px;padding:12px 16px"></div>
+</div>
+
+<!-- NUEVO -->
+<div id="view-nuevo" class="view">
+  <div class="inst-box"><p>Rellena el formulario y pulsa <strong>Guardar cliente</strong>. La fecha de entrada al CRM se registra autom&aacute;ticamente. Los datos se sincronizan autom&aacute;ticamente en todos tus dispositivos.</p></div>
+  <div class="msg-ok" id="msg-ok">&#10003; Cliente guardado y sincronizado.</div>
+  <div class="msg-err" id="msg-err">&#9888; Error al sincronizar. Datos guardados localmente.</div>
+  <div class="form-grid">
+    <div class="form-group"><label>Empresa *</label><input id="f-empresa" placeholder="Nombre de la empresa"></div>
+    <div class="form-group"><label>Pa&iacute;s de origen *</label>
+      <select id="f-pais"><option value="">Selecciona pa&iacute;s...</option>
+        <option>Espa&ntilde;a</option><option>Portugal</option><option>Francia</option><option>Italia</option>
+        <option>Alemania</option><option>Pa&iacute;ses Bajos</option><option>B&eacute;lgica</option><option>Austria</option>
+        <option>Suiza</option><option>Reino Unido</option><option>Irlanda</option><option>Dinamarca</option>
+        <option>Suecia</option><option>Noruega</option><option>Finlandia</option><option>Polonia</option>
+        <option>Chequia</option><option>Grecia</option><option>Croacia</option><option>Eslovenia</option><option>Luxemburgo</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Email de contacto</label><input id="f-email" type="email" placeholder="email@empresa.com"></div>
+    <div class="form-group"><label>Tel&eacute;fono</label><input id="f-tel" placeholder="+34 600 000 000"></div>
+    <div class="form-group"><label>Persona de contacto</label><input id="f-persona" placeholder="Nombre y apellido"></div>
+    <div class="form-group"><label>Canal de contacto</label>
+      <select id="f-canal"><option value="">Selecciona canal...</option>
+        <option>Email</option><option>Tel&eacute;fono</option><option>LinkedIn</option>
+        <option>Feria/Evento</option><option>Recomendaci&oacute;n</option><option>Web/Formulario</option><option>Visita presencial</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Estado de la venta *</label>
+      <select id="f-estado"><option value="">Selecciona estado...</option>
+        <option>Sin contactar</option><option>Contactado</option><option>En negociaci&oacute;n</option>
+        <option>Pedido enviado</option><option>Cerrada ganada</option><option>Cerrada perdida</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Oportunidad estimada (&euro;)</label><input id="f-oportunidad" type="number" placeholder="0"></div>
+    <div class="form-group"><label>&Uacute;ltima acci&oacute;n</label><input id="f-ultima-accion" placeholder="Ej: Llamada de presentaci&oacute;n"></div>
+    <div class="form-group"><label>Siguiente acci&oacute;n</label><input id="f-siguiente-accion" placeholder="Ej: Enviar cat&aacute;logo y precios"></div>
+    <div class="form-group full"><label>Notas</label><textarea id="f-notas" placeholder="Observaciones, intereses, pr&oacute;ximos pasos..."></textarea></div>
+  </div>
+  <div style="margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <button class="btn-save" onclick="guardarCliente()">Guardar cliente</button>
+    <button class="btn-sm" onclick="limpiarForm()">Limpiar</button>
+  </div>
+</div>
+
+<!-- CLIENTES -->
+<div id="view-clientes" class="view">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+    <button class="btn-sm" onclick="syncFromCloud(true)">&#8635; Sincronizar ahora</button>
+    <button class="export-btn" onclick="exportCSV()">&#8595; Exportar CSV</button>
+    <label class="export-btn" style="cursor:pointer">&#8593; Importar clientes<input type="file" accept=".csv,.xlsx,.xls" onchange="importarArchivo(event)" style="display:none"></label>
+  </div>
+  <div class="search-bar">
+    <input id="search" placeholder="Buscar empresa, pa&iacute;s, persona, lead, cliente..." oninput="renderClientes()">
+    <select class="filter-sel" id="filter-categoria" onchange="renderClientes()">
+      <option value="">Todas las categor&iacute;as</option>
+      <option value="Lead">Leads</option>
+      <option value="Cliente">Clientes</option>
+    </select>
+    <select class="filter-sel" id="filter-estado" onchange="renderClientes()">
+      <option value="">Todos los estados</option>
+      <option>Sin contactar</option><option>Contactado</option><option>En negociaci&oacute;n</option>
+      <option>Pedido enviado</option><option>Cerrada ganada</option><option>Cerrada perdida</option>
+    </select>
+    <label class="filter-chk"><input type="checkbox" id="filter-semana" onchange="renderClientes()">Contactos de la semana</label>
+  </div>
+  <div class="table-wrap">
+    <table class="clients">
+      <thead><tr>
+        <th>N&ordm;</th><th>Empresa</th><th>Pa&iacute;s</th><th>Persona</th><th>Canal</th><th>Categor&iacute;a</th>
+        <th>Estado</th><th>Oportunidad (&euro;)</th><th>Fecha entrada</th><th>&Uacute;ltima acci&oacute;n</th><th>Siguiente acci&oacute;n</th><th>Notas</th><th></th>
+      </tr></thead>
+      <tbody id="tabla-clientes"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div id="view-config" class="view">
+  <div class="config-box">
+    <h2>Sincronizaci&oacute;n en la nube &mdash; GitHub Gist</h2>
+    <p>Tus datos se guardan en un Gist privado de GitHub. Es <strong>gratuito, permanente y seguro</strong>. Solo tienes que configurarlo una vez en cada dispositivo.</p>
+    <ol class="steps">
+      <li>Ve a <a href="https://github.com" target="_blank">github.com</a> y crea una cuenta gratuita (o inicia sesi&oacute;n si ya tienes una).</li>
+      <li>Ve a <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a>, pon un nombre (ej: "Vivant CRM"), selecciona solo el permiso <strong>gist</strong> y pulsa <em>Generate token</em>. Copia el token.</li>
+      <li>Ve a <a href="https://gist.github.com" target="_blank">gist.github.com</a>, crea un nuevo Gist con el nombre de archivo <code>vivant_crm.json</code> y contenido <code>[]</code>. Hazlo <strong>secreto</strong> y gu&aacute;rdalo. Copia el ID que aparece en la URL (los caracteres tras el &uacute;ltimo <code>/</code>).</li>
+      <li>Pega el token y el ID aqu&iacute; abajo y pulsa <strong>Guardar y conectar</strong>. Repite en el otro dispositivo con los mismos valores.</li>
+    </ol>
+    <label class="cfg-label">Token de GitHub (empieza por ghp_...)</label>
+    <input class="cfg-input" id="cfg-token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+    <label class="cfg-label">Gist ID</label>
+    <input class="cfg-input" id="cfg-gistid" placeholder="a1b2c3d4e5f6...">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn-save" onclick="guardarConfig()" style="margin-top:0">Guardar y conectar</button>
+      <button class="btn-sm" onclick="probarConexion()">Probar conexi&oacute;n</button>
+      <button class="btn-sm btn-del" onclick="borrarConfig()">Desconectar</button>
+    </div>
+    <p class="cfg-note">&#128274; El token se guarda &uacute;nicamente en el almacenamiento local de este navegador y solo se env&iacute;a a api.github.com. Nadie m&aacute;s tiene acceso.</p>
+  </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <h3>Editar cliente</h3>
+    <input type="hidden" id="edit-id">
+    <div style="font-size:12px;color:#888;margin-bottom:14px">Fecha de entrada al CRM: <strong id="e-fecha-entrada-display">&mdash;</strong> (autom&aacute;tica, no editable)</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Empresa *</label><input id="e-empresa"></div>
+      <div class="form-group"><label>Pa&iacute;s</label>
+        <select id="e-pais"><option value="">Selecciona...</option>
+          <option>Espa&ntilde;a</option><option>Portugal</option><option>Francia</option><option>Italia</option>
+          <option>Alemania</option><option>Pa&iacute;ses Bajos</option><option>B&eacute;lgica</option><option>Austria</option>
+          <option>Suiza</option><option>Reino Unido</option><option>Irlanda</option><option>Dinamarca</option>
+          <option>Suecia</option><option>Noruega</option><option>Finlandia</option><option>Polonia</option>
+          <option>Chequia</option><option>Grecia</option><option>Croacia</option><option>Eslovenia</option><option>Luxemburgo</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Email</label><input id="e-email" type="email"></div>
+      <div class="form-group"><label>Tel&eacute;fono</label><input id="e-tel"></div>
+      <div class="form-group"><label>Persona de contacto</label><input id="e-persona"></div>
+      <div class="form-group"><label>Canal</label>
+        <select id="e-canal"><option value="">Selecciona...</option>
+          <option>Email</option><option>Tel&eacute;fono</option><option>LinkedIn</option>
+          <option>Feria/Evento</option><option>Recomendaci&oacute;n</option><option>Web/Formulario</option><option>Visita presencial</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Estado *</label>
+        <select id="e-estado"><option value="">Selecciona...</option>
+          <option>Sin contactar</option><option>Contactado</option><option>En negociaci&oacute;n</option>
+          <option>Pedido enviado</option><option>Cerrada ganada</option><option>Cerrada perdida</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Oportunidad estimada (&euro;)</label><input id="e-oportunidad" type="number"></div>
+      <div class="form-group"><label>&Uacute;ltima acci&oacute;n</label><input id="e-ultima-accion"></div>
+      <div class="form-group"><label>Siguiente acci&oacute;n</label><input id="e-siguiente-accion"></div>
+      <div class="form-group full"><label>Notas</label><textarea id="e-notas"></textarea></div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px">
+      <button class="btn-save" onclick="guardarEdicion()">Guardar cambios</button>
+      <button class="btn-sm" onclick="cerrarModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+var PAISES=['España','Portugal','Francia','Italia','Alemania','Países Bajos','Bélgica','Austria','Suiza','Reino Unido','Irlanda','Dinamarca','Suecia','Noruega','Finlandia','Polonia','Chequia','Grecia','Croacia','Eslovenia','Luxemburgo'];
+var GIST_API='https://api.github.com/gists/';
+var FILENAME='vivant_crm.json';
+var LEAD_ESTADOS=['Sin contactar','Contactado'];
+var CLIENTE_ESTADOS=['En negociación','Pedido enviado','Cerrada ganada','Cerrada perdida'];
+
+function getCfg(){return{token:localStorage.getItem('vgh_token')||'',gistId:localStorage.getItem('vgh_gist')||''};}
+function isConnected(){var c=getCfg();return!!(c.token&&c.gistId);}
+function getData(){try{return JSON.parse(localStorage.getItem('vivant_crm')||'[]');}catch(e){return[];}}
+function setData(d){localStorage.setItem('vivant_crm',JSON.stringify(d));}
+
+function todayStr(){return new Date().toISOString().slice(0,10);}
+
+function categoria(c){return CLIENTE_ESTADOS.indexOf(c.estado)>-1?'Cliente':'Lead';}
+
+function isThisWeek(dateStr){
+  if(!dateStr)return false;
+  var d=new Date(dateStr);
+  if(isNaN(d.getTime()))return false;
+  var now=new Date();
+  var day=now.getDay();
+  var diffToMonday=day===0?6:day-1;
+  var monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-diffToMonday);
+  var sunday=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+7);
+  return d>=monday&&d<sunday;
+}
+
+function dedupClientes(list){
+  var groups={};
+  var order=[];
+  list.forEach(function(c){
+    var key=(c.empresa||'').trim().toLowerCase();
+    if(!key)key='__id_'+c.id;
+    if(!groups[key]){groups[key]=[];order.push(key);}
+    groups[key].push(c);
+  });
+  var prioridad=['Cerrada ganada','Pedido enviado','En negociación','Contactado','Cerrada perdida','Sin contactar'];
+  return order.map(function(key){
+    var arr=groups[key];
+    if(arr.length===1)return arr[0];
+    arr=arr.slice().sort(function(a,b){
+      var pa=prioridad.indexOf(a.estado);if(pa===-1)pa=99;
+      var pb=prioridad.indexOf(b.estado);if(pb===-1)pb=99;
+      return pa-pb;
+    });
+    var base=Object.assign({},arr[0]);
+    arr.slice(1).forEach(function(o){
+      ['pais','email','tel','persona','canal','oportunidad','ultimaAccion','siguienteAccion'].forEach(function(k){
+        if(!base[k]&&o[k])base[k]=o[k];
+      });
+      if(o.fechaEntrada&&(!base.fechaEntrada||new Date(o.fechaEntrada)<new Date(base.fechaEntrada)))base.fechaEntrada=o.fechaEntrada;
+      if(o.notas&&base.notas&&base.notas.indexOf(o.notas)===-1)base.notas=base.notas+' | '+o.notas;
+      else if(o.notas&&!base.notas)base.notas=o.notas;
+    });
+    return base;
+  });
+}
+
+function migrateData(){
+  var d=getData();
+  var changed=false;
+  d.forEach(function(c){
+    if(c.oportunidad===undefined){c.oportunidad=c.valor||'';changed=true;}
+    if(c.fechaEntrada===undefined){c.fechaEntrada=c.fecha1||c.fechaUlt||todayStr();changed=true;}
+    if(c.ultimaAccion===undefined){c.ultimaAccion=c.fechaUlt?('Último contacto registrado: '+new Date(c.fechaUlt).toLocaleDateString('es-ES')):'';changed=true;}
+    if(c.siguienteAccion===undefined){c.siguienteAccion=c.proxima?('Seguimiento previsto: '+new Date(c.proxima).toLocaleDateString('es-ES')):'';changed=true;}
+    if('valor' in c){delete c.valor;changed=true;}
+    if('fecha1' in c){delete c.fecha1;changed=true;}
+    if('fechaUlt' in c){delete c.fechaUlt;changed=true;}
+    if('proxima' in c){delete c.proxima;changed=true;}
+  });
+  var deduped=dedupClientes(d);
+  if(deduped.length!==d.length)changed=true;
+  if(changed)setData(deduped);
+  return changed;
+}
+
+function setSyncBadge(state,txt){
+  var b=document.getElementById('sync-badge');
+  b.className='sync-status sync-'+state;
+  b.textContent='● '+txt;
+}
+
+async function syncToCloud(data){
+  if(!isConnected())return false;
+  var c=getCfg();
+  try{
+    setSyncBadge('ing','Guardando...');
+    var body={files:{}};
+    body.files[FILENAME]={content:JSON.stringify(data,null,2)};
+    var r=await fetch(GIST_API+c.gistId,{
+      method:'PATCH',
+      headers:{'Authorization':'token '+c.token,'Content-Type':'application/json','Accept':'application/vnd.github+json'},
+      body:JSON.stringify(body)
+    });
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    setSyncBadge('ok','Sincronizado ✓');
+    return true;
+  }catch(e){
+    setSyncBadge('err','Error de sync');
+    return false;
+  }
+}
+
+async function syncFromCloud(showFeedback){
+  if(!isConnected()){if(showFeedback)alert('No hay conexión configurada. Ve a Configuración.');return;}
+  var c=getCfg();
+  try{
+    setSyncBadge('ing','Sincronizando...');
+    var r=await fetch(GIST_API+c.gistId,{headers:{'Authorization':'token '+c.token,'Accept':'application/vnd.github+json'}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    var json=await r.json();
+    var raw=json.files&&json.files[FILENAME]&&json.files[FILENAME].content;
+    var data=raw?JSON.parse(raw):[];
+    setData(data);
+    var changed=migrateData();
+    if(changed)await syncToCloud(getData());
+    setSyncBadge('ok','Sincronizado ✓');
+    renderPanel();
+    renderClientes();
+    if(showFeedback)alert('Datos sincronizados. '+getData().length+' clientes cargados.');
+  }catch(e){
+    setSyncBadge('err','Error de sync');
+    if(showFeedback)alert('Error al conectar con GitHub: '+e.message+'\nRevisa tu token y Gist ID.');
+  }
+}
+
+function badgeEstado(e){
+  var map={'Contactado':'contactado','En negociación':'negociacion','Cerrada ganada':'ganada','Cerrada perdida':'perdida','Sin contactar':'sincontactar','Pedido enviado':'enviado'};
+  return '<span class="badge b-'+(map[e]||'sincontactar')+'">'+(e||'&mdash;')+'</span>';
+}
+
+function badgeCategoria(c){
+  var cat=categoria(c);
+  return '<span class="badge b-'+(cat==='Cliente'?'cliente':'lead')+'">'+cat+'</span>';
+}
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(function(x){x.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+  document.getElementById('view-'+v).classList.add('active');
+  var map={panel:0,nuevo:1,clientes:2,config:3};
+  document.querySelectorAll('.tab')[map[v]||0].classList.add('active');
+  if(v==='panel')renderPanel();
+  if(v==='clientes')renderClientes();
+  if(v==='config')cargarCamposConfig();
+}
+
+function renderPanel(){
+  var d=getData();
+  document.getElementById('k-total').textContent=d.length;
+  document.getElementById('k-leads').textContent=d.filter(function(c){return categoria(c)==='Lead';}).length;
+  document.getElementById('k-clientes').textContent=d.filter(function(c){return categoria(c)==='Cliente';}).length;
+  document.getElementById('k-ganadas').textContent=d.filter(function(c){return c.estado==='Cerrada ganada';}).length;
+  document.getElementById('k-nego').textContent=d.filter(function(c){return c.estado==='En negociación';}).length;
+  document.getElementById('k-perd').textContent=d.filter(function(c){return c.estado==='Cerrada perdida';}).length;
+  var semana=d.filter(function(c){return categoria(c)==='Lead'&&isThisWeek(c.fechaEntrada);}).length;
+  document.getElementById('k-semana').textContent=semana;
+  var gan=d.filter(function(c){return c.estado==='Cerrada ganada';}).length;
+  document.getElementById('k-conv').textContent=d.length?Math.round(gan/d.length*100)+'%':'0%';
+  var cl=document.getElementById('country-list');
+  var counts=PAISES.map(function(p){return{p:p,n:d.filter(function(c){return c.pais===p;}).length};}).filter(function(x){return x.n>0;}).sort(function(a,b){return b.n-a.n;});
+  var maxN=counts.length?counts[0].n:1;
+  cl.innerHTML=counts.length?counts.map(function(x){var w=Math.round(x.n/maxN*100);return '<div class="country-row"><span class="country-name">'+x.p+'</span><div class="country-bar-wrap"><div class="country-bar" style="width:'+w+'%"></div></div><span class="country-count">'+x.n+'</span></div>';}).join(''):'<p style="font-size:13px;color:#888">Sin datos aún.</p>';
+}
+
+function renderClientes(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var fe=document.getElementById('filter-estado').value;
+  var fc=document.getElementById('filter-categoria').value;
+  var semanaOnly=document.getElementById('filter-semana').checked;
+  var d=getData();
+  if(q)d=d.filter(function(c){
+    var texto=[c.empresa,c.pais,c.persona,c.email,categoria(c),c.estado].join(' ').toLowerCase();
+    return texto.indexOf(q)>-1;
+  });
+  if(fe)d=d.filter(function(c){return c.estado===fe;});
+  if(fc)d=d.filter(function(c){return categoria(c)===fc;});
+  if(semanaOnly)d=d.filter(function(c){return categoria(c)==='Lead'&&isThisWeek(c.fechaEntrada);});
+  var tb=document.getElementById('tabla-clientes');
+  if(!d.length){tb.innerHTML='<tr><td colspan="13" class="empty">Sin clientes. Añade uno desde "Nuevo cliente".</td></tr>';return;}
+  tb.innerHTML=d.map(function(c){
+    var ff=c.fechaEntrada?new Date(c.fechaEntrada).toLocaleDateString('es-ES'):'&mdash;';
+    return '<tr><td style="color:#888">'+c.id+'</td><td style="font-weight:700">'+c.empresa+'</td><td>'+(c.pais||'&mdash;')+'</td><td style="color:#555">'+(c.persona||'&mdash;')+'</td><td style="color:#555">'+(c.canal||'&mdash;')+'</td><td>'+badgeCategoria(c)+'</td><td>'+badgeEstado(c.estado)+'</td><td>'+(c.oportunidad?'&euro;'+Number(c.oportunidad).toLocaleString('es-ES'):'&mdash;')+'</td><td style="white-space:nowrap">'+ff+'</td><td class="ellipsis" title="'+(c.ultimaAccion||'').replace(/"/g,'&quot;')+'">'+(c.ultimaAccion||'&mdash;')+'</td><td class="ellipsis" title="'+(c.siguienteAccion||'').replace(/"/g,'&quot;')+'">'+(c.siguienteAccion||'&mdash;')+'</td><td class="ellipsis" title="'+(c.notas||'').replace(/"/g,'&quot;')+'">'+(c.notas||'&mdash;')+'</td><td style="white-space:nowrap"><button class="btn-sm" onclick="abrirEdicion('+c.id+')" style="margin-right:4px">Editar</button><button class="btn-sm btn-del" onclick="eliminar('+c.id+')">Borrar</button></td></tr>';
+  }).join('');
+}
+
+async function guardarCliente(){
+  var emp=document.getElementById('f-empresa').value.trim();
+  var est=document.getElementById('f-estado').value;
+  if(!emp){alert('El campo Empresa es obligatorio.');return;}
+  if(!est){alert('El campo Estado de la venta es obligatorio.');return;}
+  var d=getData();
+  var dupe=d.some(function(c){return(c.empresa||'').trim().toLowerCase()===emp.toLowerCase();});
+  if(dupe){alert('Ya existe un cliente llamado "'+emp+'" en el CRM. Edítalo desde la pestaña Clientes en lugar de crear un duplicado.');return;}
+  var newId=d.length?Math.max.apply(null,d.map(function(c){return c.id;}))+1:1;
+  d.push({
+    id:newId,
+    empresa:emp,
+    pais:document.getElementById('f-pais').value,
+    email:document.getElementById('f-email').value,
+    tel:document.getElementById('f-tel').value,
+    persona:document.getElementById('f-persona').value,
+    canal:document.getElementById('f-canal').value,
+    estado:est,
+    oportunidad:document.getElementById('f-oportunidad').value,
+    fechaEntrada:todayStr(),
+    ultimaAccion:document.getElementById('f-ultima-accion').value,
+    siguienteAccion:document.getElementById('f-siguiente-accion').value,
+    notas:document.getElementById('f-notas').value
+  });
+  setData(d);
+  limpiarForm();
+  var ok=await syncToCloud(d);
+  var m=document.getElementById(ok?'msg-ok':'msg-err');
+  m.style.display='block';
+  setTimeout(function(){m.style.display='none';},4000);
+  renderPanel();
+}
+
+function limpiarForm(){
+  ['f-empresa','f-pais','f-email','f-tel','f-persona','f-canal','f-estado','f-oportunidad','f-ultima-accion','f-siguiente-accion','f-notas'].forEach(function(id){document.getElementById(id).value='';});
+}
+
+async function eliminar(id){
+  if(!confirm('¿Eliminar este cliente?'))return;
+  var d=getData().filter(function(c){return c.id!==id;});
+  setData(d);
+  await syncToCloud(d);
+  renderClientes();
+  renderPanel();
+}
+
+function abrirEdicion(id){
+  var c=getData().filter(function(x){return x.id===id;})[0];
+  if(!c)return;
+  document.getElementById('edit-id').value=id;
+  ['empresa','pais','email','tel','persona','canal','estado','oportunidad','ultimaAccion','siguienteAccion','notas'].forEach(function(k){
+    var elId='e-'+k.replace(/([A-Z])/g,'-$1').toLowerCase();
+    var el=document.getElementById(elId);
+    if(el)el.value=c[k]||'';
+  });
+  document.getElementById('e-fecha-entrada-display').textContent=c.fechaEntrada?new Date(c.fechaEntrada).toLocaleDateString('es-ES'):'—';
+  document.getElementById('modal-edit').classList.add('open');
+}
+function cerrarModal(){document.getElementById('modal-edit').classList.remove('open');}
+document.getElementById('modal-edit').addEventListener('click',function(e){if(e.target===this)cerrarModal();});
+
+async function guardarEdicion(){
+  var id=parseInt(document.getElementById('edit-id').value);
+  var emp=document.getElementById('e-empresa').value.trim();
+  if(!emp){alert('El campo Empresa es obligatorio.');return;}
+  var d=getData();
+  var idx=d.findIndex(function(c){return c.id===id;});
+  if(idx===-1)return;
+  var dupe=d.some(function(c){return c.id!==id&&(c.empresa||'').trim().toLowerCase()===emp.toLowerCase();});
+  if(dupe){alert('Ya existe otro cliente llamado "'+emp+'". Combina la información en un único registro en lugar de duplicarlo.');return;}
+  d[idx]=Object.assign(d[idx],{
+    empresa:emp,
+    pais:document.getElementById('e-pais').value,
+    email:document.getElementById('e-email').value,
+    tel:document.getElementById('e-tel').value,
+    persona:document.getElementById('e-persona').value,
+    canal:document.getElementById('e-canal').value,
+    estado:document.getElementById('e-estado').value,
+    oportunidad:document.getElementById('e-oportunidad').value,
+    ultimaAccion:document.getElementById('e-ultima-accion').value,
+    siguienteAccion:document.getElementById('e-siguiente-accion').value,
+    notas:document.getElementById('e-notas').value
+  });
+  setData(d);
+  await syncToCloud(d);
+  cerrarModal();
+  renderClientes();
+  renderPanel();
+}
+
+function cargarCamposConfig(){
+  var c=getCfg();
+  document.getElementById('cfg-token').value=c.token||'';
+  document.getElementById('cfg-gistid').value=c.gistId||'';
+}
+
+function guardarConfig(){
+  var t=document.getElementById('cfg-token').value.trim();
+  var g=document.getElementById('cfg-gistid').value.trim();
+  if(!t||!g){alert('Rellena los dos campos.');return;}
+  localStorage.setItem('vgh_token',t);
+  localStorage.setItem('vgh_gist',g);
+  syncFromCloud(false).then(function(){alert('Conectado correctamente. Tus datos están sincronizados.');});
+}
+
+async function probarConexion(){
+  var t=document.getElementById('cfg-token').value.trim();
+  var g=document.getElementById('cfg-gistid').value.trim();
+  if(!t||!g){alert('Rellena primero los dos campos.');return;}
+  try{
+    var r=await fetch(GIST_API+g,{headers:{'Authorization':'token '+t,'Accept':'application/vnd.github+json'}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    setSyncBadge('ok','Conectado ✓');
+    alert('Conexión correcta con GitHub Gist.');
+  }catch(e){
+    setSyncBadge('err','Error');
+    alert('Error: '+e.message+'\nRevisa tu token y Gist ID.');
+  }
+}
+
+function borrarConfig(){
+  if(!confirm('¿Desconectar de la nube? Los datos locales no se borran.'))return;
+  localStorage.removeItem('vgh_token');
+  localStorage.removeItem('vgh_gist');
+  document.getElementById('cfg-token').value='';
+  document.getElementById('cfg-gistid').value='';
+  setSyncBadge('local','Sin conectar');
+  alert('Desconectado.');
+}
+
+function normalizeHeader(h){
+  return h.toString().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');
+}
+
+async function parseCSV(file){
+  var text=await file.text();
+  var lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(function(l){return l.trim();});
+  if(lines.length<2)return[];
+  var delim=';';
+  if(lines[0].indexOf(';')===-1&&lines[0].indexOf(',')>-1)delim=',';
+  var headers=lines[0].split(delim).map(normalizeHeader);
+  var regex=delim===';'?/("([^"]|"")*"|[^;]*)(;|$)/g:/("([^"]|"")*"|[^,]*)(,|$)/g;
+  var out=[];
+  for(var i=1;i<lines.length;i++){
+    var cols=lines[i].match(regex)||[];
+    var row={};
+    headers.forEach(function(h,idx){
+      var val=(cols[idx]||'').replace(new RegExp(delim+'$'),'').replace(/^"|"$/g,'').replace(/""/g,'"').trim();
+      row[h]=val;
+    });
+    out.push(row);
+  }
+  return out;
+}
+
+async function parseExcel(file){
+  if(typeof XLSX==='undefined')throw new Error('No se pudo cargar el lector de Excel (revisa tu conexión a internet).');
+  var buf=await file.arrayBuffer();
+  var wb=XLSX.read(buf,{type:'array'});
+  var sheet=wb.Sheets[wb.SheetNames[0]];
+  var json=XLSX.utils.sheet_to_json(sheet,{defval:''});
+  return json.map(function(r){
+    var row={};
+    Object.keys(r).forEach(function(k){row[normalizeHeader(k)]=r[k];});
+    return row;
+  });
+}
+
+async function importarArchivo(event){
+  var file=event.target.files[0];
+  if(!file)return;
+  var ext=(file.name.split('.').pop()||'').toLowerCase();
+  var rows;
+  try{
+    if(ext==='csv')rows=await parseCSV(file);
+    else if(ext==='xlsx'||ext==='xls')rows=await parseExcel(file);
+    else{alert('Formato no soportado. Usa un archivo .csv, .xlsx o .xls.');event.target.value='';return;}
+  }catch(e){alert('No se pudo leer el archivo: '+e.message);event.target.value='';return;}
+
+  if(!rows.length){alert('El archivo está vacío o no tiene datos.');event.target.value='';return;}
+
+  var existentes=getData();
+  var clavesExistentes={};
+  existentes.forEach(function(c){clavesExistentes[(c.empresa||'').trim().toLowerCase()]=true;});
+  var nuevos=[];
+  var vistosEnArchivo={};
+  var duplicados=0;
+  rows.forEach(function(row){
+    var empresa=(row.empresa||'').toString().trim();
+    if(!empresa)return;
+    var key=empresa.toLowerCase();
+    if(clavesExistentes[key]||vistosEnArchivo[key]){duplicados++;return;}
+    vistosEnArchivo[key]=true;
+    nuevos.push({
+      empresa:empresa,
+      pais:(row.pais||'').toString().trim(),
+      email:(row.email||'').toString().trim(),
+      tel:(row.tel||row.telefono||'').toString().trim(),
+      persona:(row.persona||'').toString().trim(),
+      canal:(row.canal||'').toString().trim(),
+      estado:(row.estado||'Sin contactar').toString().trim(),
+      oportunidad:(row.oportunidad||row.valor||'').toString().trim(),
+      fechaEntrada:todayStr(),
+      ultimaAccion:(row.ultimaaccion||'').toString().trim(),
+      siguienteAccion:(row.siguienteaccion||'').toString().trim(),
+      notas:(row.notas||'').toString().trim()
+    });
+  });
+
+  if(!nuevos.length){
+    alert(duplicados?('Todos los clientes del archivo ('+duplicados+') ya existían en el CRM. No se ha importado ninguno nuevo.'):'No se encontraron clientes válidos en el archivo.');
+    event.target.value='';
+    return;
+  }
+
+  var d=existentes;
+  var maxId=d.length?Math.max.apply(null,d.map(function(c){return c.id;})):0;
+  nuevos.forEach(function(c){maxId++;c.id=maxId;});
+  d=d.concat(nuevos);
+  setData(d);
+  var ok=await syncToCloud(d);
+  renderClientes();
+  renderPanel();
+  alert(nuevos.length+' clientes nuevos importados.'+(duplicados?(' '+duplicados+' duplicados omitidos (ya existían).'):'')+(ok?' Sincronizado en la nube.':' (Sin conexión: guardados localmente.)'));
+  event.target.value='';
+}
+
+function exportCSV(){
+  var d=getData();
+  if(!d.length){alert('No hay datos para exportar.');return;}
+  var cols=['id','empresa','pais','email','tel','persona','canal','estado','oportunidad','fechaEntrada','ultimaAccion','siguienteAccion','notas'];
+  var csv='﻿'+cols.join(';')+'\n'+d.map(function(c){return cols.map(function(k){return '"'+((c[k]||'').toString().replace(/"/g,'""'))+'"';}).join(';');}).join('\n');
+  var a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='Vivant_CRM_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+if(isConnected()){setSyncBadge('ing','Conectando...');syncFromCloud(false);}else{migrateData();setSyncBadge('local','Sin conectar');}
+renderPanel();
+</script>
+</body>
+</html>
